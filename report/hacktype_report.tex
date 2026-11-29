@@ -1,0 +1,246 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.82in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.42em}
+\renewcommand{\arraystretch}{1.16}
+\newcommand{\project}{\textbf{Hacktype}}
+\newcommand{\smallhead}[1]{\vspace{0.25em}\textbf{#1}\par}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1.3cm}
+{\Large Project Report\par}
+\vspace{0.8cm}
+{\Huge\bfseries Hacktype\par}
+\vspace{0.3cm}
+{\Large A Java-Based Typing Practice and Competitive Platform\par}
+\vspace{1.4cm}
+\rule{0.72\textwidth}{0.5pt}\par
+\vspace{1.0cm}
+{\large Submitted to\par}
+\vspace{0.2cm}
+{\Large\bfseries Dr. Divij Mishra\par}
+\vspace{1.1cm}
+{\large Submitted by\par}
+\vspace{0.35cm}
+\begin{tabular}{>{\raggedright\arraybackslash}p{7.2cm}l}
+\toprule
+\textbf{Name} & \textbf{Roll number}\\
+\midrule
+Dhawal Singh Jamwal & 1024170276\\
+Aaditya Kumar Yadav & 1024170275\\
+Harshit & 1024170283\\
+\bottomrule
+\end{tabular}
+\vfill
+{\large November 2026\par}
+\end{titlepage}
+
+\section*{Abstract}
+\project{} is a browser-based typing platform designed to combine focused practice with measurable progress and friendly competition. Users will take timed typing tests, receive immediate words-per-minute (WPM) and accuracy feedback, and review their performance over time. Registered users will have persistent profiles, test history, personal bests, and access to ranked leaderboards. The platform will also support targeted practice, achievements, and live races. Its intended implementation uses Java with Spring Boot for the server, JavaScript for responsive typing interaction, and PostgreSQL for persistent data. This report specifies the final system, its architecture, data model, scoring and security rules, interface, implementation sequence, and verification plan.
+
+\section{Introduction and Motivation}
+Typing speed matters for writing, programming, and everyday computer use. A useful practice tool must respond instantly to each keystroke while recording results consistently enough to show improvement. A single WPM value is insufficient: users also need accuracy, historical trends, and comparable test conditions. \project{} addresses these needs in one application, with a clean test screen for casual practice and account-based features for long-term use.
+
+The project takes inspiration from the interaction style of modern typing-test sites, while providing its own implementation and additional features. The final product is intended to be accessible from a browser on a local or hosted server. The Java backend will handle accounts, challenge generation, validated scoring, persistence, ranking, and multiplayer coordination; browser code will handle low-latency typing feedback.
+
+\section{Objectives and Scope}
+\begin{itemize}\setlength\itemsep{0.15em}
+\item Provide 15-, 30-, and 60-second tests with clear, reproducible scoring rules.
+\item Allow guest practice and secure registration for users who want saved progress.
+\item Show personal history, progress charts, best scores, and filtered leaderboards.
+\item Offer custom practice for punctuation, numbers, difficult words, and user text.
+\item Add achievements, practice streaks, preferences, and real-time races.
+\item Keep the interface responsive, keyboard-friendly, and usable on mobile screens.
+\end{itemize}
+
+Public rankings will use standardized, server-issued tests so that modes remain comparable. User-supplied text will remain available for practice but will not produce public leaderboard scores.
+
+\clearpage
+\section{Requirements and User Experience}
+The main user flow begins at the typing screen. A user selects a test mode, sees a generated prompt, and starts the clock with the first keystroke. The display highlights correct and incorrect characters and updates time, WPM, and accuracy continuously. At the end of the test, the result page presents the final score, error count, and an option to retry. A signed-in user can then open a profile to inspect recent runs and trends or compare results on a leaderboard.
+
+\smallhead{Functional requirements}
+\begin{enumerate}\setlength\itemsep{0.2em}
+\item \textbf{Testing:} Generate prompts by mode and language; accept typing input, corrections, restart, and timed completion.
+\item \textbf{Identity:} Register, sign in, sign out, and manage a profile and preferences.
+\item \textbf{Results:} Store eligible tests with their mode, duration, speed, accuracy, error count, and completion time.
+\item \textbf{Competition:} Display daily, weekly, and all-time rankings, filtered by duration and language; support live races.
+\item \textbf{Improvement:} Show performance charts, personal records, weak-word practice, achievements, and streaks.
+\end{enumerate}
+
+\smallhead{Non-functional requirements}
+The typing display must update without waiting for a server round trip. The server must validate submitted results before storage. Passwords must never be stored in plain text. Database changes must be versioned, and the API must return clear errors for invalid or unauthorized requests. The layout should adapt to different screen sizes, support keyboard navigation, and maintain readable contrast.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.1cm}p{9.2cm}}
+\toprule
+\textbf{Role} & \textbf{Capabilities}\\
+\midrule
+Guest & Take standard and custom practice tests; view public leaderboards; see an immediate result.\\
+Registered user & Save test history, view progress and achievements, manage preferences, enter ranked tests and races.\\
+Administrator & Manage inappropriate usernames or content, review suspicious results, and maintain word lists and modes.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\smallhead{Test modes and ranking rules}
+Standard timed tests will use common word lists and fixed durations. Rankings will be separated by mode and language. Each user's highest eligible WPM will appear once per leaderboard, with accuracy and then completion time used as tie-breakers. Practice with pasted or custom text can still be saved privately, but it will not count toward ranked records. This distinction keeps scores meaningful without limiting practice options.
+
+\clearpage
+\section{System Architecture and Technology}
+The final system will use a three-layer web architecture. The browser renders the interface and computes provisional, live statistics. The Spring Boot application exposes HTTP endpoints for accounts, tests, results, profiles, and leaderboards. PostgreSQL stores users and durable performance data. WebSocket messaging will be added for race rooms and live progress updates.
+
+\begin{center}
+\fbox{\begin{minipage}{0.91\textwidth}\centering
+Browser (HTML, CSS, JavaScript)\\[0.3em]
+$\downarrow$ HTTP / JSON \hspace{2.2cm} $\updownarrow$ WebSocket\\[0.3em]
+Spring Boot (controllers $\rightarrow$ services $\rightarrow$ repositories)\\[0.3em]
+$\downarrow$\\[0.3em]
+PostgreSQL (users, tests, results, achievements, races)
+\end{minipage}}
+\end{center}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.1cm}p{5.2cm}p{4.0cm}}
+\toprule
+\textbf{Layer} & \textbf{Planned technology} & \textbf{Responsibility}\\
+\midrule
+Build and runtime & Java 21, Maven, Spring Boot & Package and run the application\\
+Web interface & HTML, CSS, JavaScript, Thymeleaf & Pages and immediate feedback\\
+Business logic & Spring MVC and service classes & Challenges, scores, ranking rules\\
+Authentication & Spring Security & Login, sessions, access control\\
+Persistence & Spring Data JPA, PostgreSQL & Accounts and result queries\\
+Schema management & Flyway & Versioned database migrations\\
+Live races & Spring WebSocket & Room events and progress updates\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The server will be organized by feature: \texttt{auth}, \texttt{test}, \texttt{result}, \texttt{leaderboard}, \texttt{profile}, and \texttt{race}. Each feature will have a controller for request handling, a service for rules, and repositories or models where persistent data is needed. Request and response data-transfer objects will be separate from database entities so that internal fields, especially password hashes, cannot accidentally be returned to the browser.
+
+The first deployment target will be a single application instance with one PostgreSQL database. This is sufficient for the expected project scale and simplifies setup. If live races later require multiple instances, shared session or message infrastructure can be added without changing the core user-facing API.
+
+\clearpage
+\section{Typing Engine, Scoring, and API}
+\smallhead{Challenge lifecycle}
+For a ranked test, the server generates a prompt from a controlled word list and returns it with a random challenge identifier, mode, and duration. The first keystroke triggers the start event. JavaScript compares typed characters with the prompt and updates the interface immediately. When the timer ends, the browser submits the challenge identifier and typed sequence. The server checks the challenge, account, timing, mode, and input length; calculates the final score; consumes the identifier once; and saves an eligible result. Guest tests return a score without attaching it to an account.
+
+\smallhead{Scoring model}
+Let $C$ be the number of correctly typed characters at the same positions as the prompt, $T$ the number of typed characters, and $t$ the valid elapsed time in minutes. The planned score is
+\[
+\mathrm{WPM}=\frac{C/5}{t},\qquad
+\mathrm{Accuracy}=\begin{cases}100(C/T)\%,&T>0,\\0\%,&T=0.\end{cases}
+\]
+One word is defined as five correct characters, including spaces. Final scores will be rounded to one decimal place. Backspace corrections affect the final text; the interface can also record raw keystrokes for an optional raw-speed metric. The same scoring service will be used for saving and ranking, avoiding differences between views. Scores from different durations or languages will remain in separate categories.
+
+\smallhead{Planned HTTP interface}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{2.0cm}p{4.6cm}p{6.0cm}}
+\toprule
+\textbf{Method} & \textbf{Route} & \textbf{Purpose}\\
+\midrule
+POST & \texttt{/api/auth/register} & Create an account\\
+POST & \texttt{/api/auth/login}, \texttt{/logout} & Start or end a session\\
+GET & \texttt{/api/tests/challenge} & Obtain a standard challenge\\
+POST & \texttt{/api/tests/start} & Record the test start\\
+POST & \texttt{/api/tests/complete} & Validate and score the test\\
+GET & \texttt{/api/me/results} & Fetch personal test history\\
+GET & \texttt{/api/leaderboards} & Query filtered rankings\\
+GET/PUT & \texttt{/api/me/preferences} & Read or update settings\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+WebSocket channels will handle race-room join, synchronized countdown, progress, finish, and room results. Authoritative race start times will come from the server. The browser will keep the typing interaction local while sending limited progress events so that the race view stays responsive.
+
+\clearpage
+\section{Data Model and Security}
+PostgreSQL will store normalized account and result data. Flyway migration files will create and evolve tables reproducibly. The core schema is summarized below; exact SQL types and indexes will be finalized during implementation.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{2.6cm}p{9.8cm}}
+\toprule
+\textbf{Table} & \textbf{Principal fields and use}\\
+\midrule
+\texttt{users} & ID, unique username, email, password hash, creation time, account status.\\
+\texttt{preferences} & User ID, theme, sound, language, caret style, and test defaults.\\
+\texttt{test\_sessions} & Challenge ID, user ID (nullable for guests), mode, prompt reference, start time, expiry, consumed flag.\\
+\texttt{test\_results} & ID, user ID, challenge ID, duration, language, WPM, accuracy, errors, eligibility, completion time.\\
+\texttt{achievements} / \texttt{user\_achievements} & Achievement definition and user unlock time.\\
+\texttt{race\_rooms} / \texttt{race\_entries} & Room state, participants, synchronized start, and race results.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The \texttt{test\_results} table will be indexed for queries by user and completion time, and by leaderboard mode, duration, language, and score. Unique constraints will protect usernames and prevent a challenge from creating multiple ranked results. Daily and weekly boards can be computed by filtering completion time; aggregate or cached views can be introduced only if query volume justifies them.
+
+\smallhead{Authentication and data protection}
+Spring Security will manage login, authorization, and server-side sessions. Passwords will be stored using an adaptive one-way encoder such as Argon2 or BCrypt with per-password salts; no plaintext password will enter the database. Browser sessions will use \texttt{HttpOnly}, \texttt{Secure} (under HTTPS), and \texttt{SameSite} cookies. State-changing requests will use CSRF protection. Input validation will limit usernames, text length, and allowed mode values. Database operations will use JPA parameters rather than SQL string assembly. Public API responses will exclude emails, password hashes, and private preferences.
+
+\smallhead{Score integrity}
+The server will issue unpredictable, expiring challenge identifiers and accept each only once. Ranked submissions must match the issued prompt and mode, obey plausible timing and length bounds, and belong to the authenticated user. Suspicious results can be excluded from leaderboards pending review. Because browser input can be manipulated, these checks reduce abuse but cannot prove every keystroke was genuine.
+
+\clearpage
+\section{Interface, Verification, and Deployment}
+The interface will prioritize the test text and current character position. Correct and incorrect characters will use clear visual states; the timer, WPM, and accuracy will remain visible without distracting from typing. Users will be able to restart quickly, switch modes, and access the leaderboard or profile from the main navigation. Responsive layout, focus indicators, labels, and keyboard controls will support desktop and mobile use. Preferences will allow sound and visual effects to be reduced or disabled.
+
+\smallhead{Verification plan}
+\begin{table}[h]
+\centering\small
+\begin{tabular}{p{3.0cm}p{9.5cm}}
+\toprule
+\textbf{Test level} & \textbf{What will be checked}\\
+\midrule
+Unit tests & Score formula, rounding, accuracy, empty input, corrections, mode boundaries, and ranking tie-breakers.\\
+Service tests & Challenge expiry, one-time submission, ownership, eligibility, achievements, and streak calculation.\\
+Integration tests & Registration/login, persistence, migrations, profile history, filtered leaderboard queries, and access control.\\
+Browser tests & Typing focus, countdown, restart, result display, mobile layout, navigation, and form errors.\\
+Race tests & Join/leave, synchronized start, progress ordering, disconnect, and final standings.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The scoring tests will use fixed prompts and typed strings with known answers. Integration tests will run against an isolated test database so that results cannot pollute real rankings. Manual checks will include slow connections, repeated submissions, session expiry, and attempts to submit a result for another account.
+
+\smallhead{Build and operation}
+Maven will package the Spring Boot application. Configuration for the database URL, credentials, session settings, and server port will come from environment variables rather than source files. Flyway will apply schema changes during deployment. The local workflow will be: start PostgreSQL, configure environment variables, run the application, and open the site on localhost. Logs will capture request errors and race failures without recording passwords or full private user input. Production deployment will require HTTPS, database backups, and monitored application health.
+
+\clearpage
+\section{Development Roadmap and Conclusion}
+The implementation will proceed in stages so that each stage produces a usable and testable system.
+
+\begin{enumerate}\setlength\itemsep{0.32em}
+\item \textbf{Foundation:} Create the Maven/Spring Boot project, PostgreSQL configuration, Flyway schema, page layout, and standard word lists.
+\item \textbf{Core test:} Implement challenge issuance, first-key start, typing feedback, final scoring, guest practice, and scoring tests.
+\item \textbf{Accounts and history:} Add registration, login, sessions, result persistence, personal history, and profile settings.
+\item \textbf{Competition:} Add eligible-score rules, filtered leaderboards, personal bests, and safeguards against duplicate or implausible submissions.
+\item \textbf{Improvement features:} Add progress charts, weak-word and punctuation practice, achievements, and daily streaks.
+\item \textbf{Live races and release:} Add WebSocket rooms, race results, browser testing, accessibility review, deployment configuration, and documentation.
+\end{enumerate}
+
+\smallhead{Expected outcome}
+The finished \project{} application will provide a fast and approachable typing experience while giving users durable evidence of improvement. The Java backend will centralize scoring and account rules; PostgreSQL will preserve history; the browser will provide instant feedback; and leaderboards and races will add a competitive dimension. The architecture is deliberately modular so that word lists, test modes, and analytics can grow without replacing the core test flow.
+
+\smallhead{Principal risks and responses}
+The main technical risks are inconsistent score calculation, manipulated client submissions, slow leaderboard queries, and synchronization errors in multiplayer races. A single server scoring service, one-time challenges, explicit database indexes, and server-controlled race timing address these risks. Browser compatibility and usability will be checked with responsive and keyboard-focused testing. The design also keeps advanced features independent of the basic typing test, so the application remains useful throughout development.
+
+\section*{Reference Documentation}
+\begin{itemize}\setlength\itemsep{0.1em}
+\item Spring Boot Reference Documentation: \url{https://docs.spring.io/spring-boot/reference/}
+\item Spring Security Reference: \url{https://docs.spring.io/spring-security/reference/}
+\item PostgreSQL Documentation: \url{https://www.postgresql.org/docs/}
+\item Flyway Documentation: \url{https://documentation.red-gate.com/fd/}
+\end{itemize}
+
+\end{document}
